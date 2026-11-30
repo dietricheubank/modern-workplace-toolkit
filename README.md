@@ -1,44 +1,68 @@
 # Modern Workplace Toolkit
 
-Vendor-neutral endpoint lifecycle policy validation and evidence checklist generator.
+[![Python tests](https://github.com/dietricheubank/modern-workplace-toolkit/actions/workflows/test.yml/badge.svg)](https://github.com/dietricheubank/modern-workplace-toolkit/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Workplace labs
+Check whether a device has the evidence it needs at each stage of its life, from request to secure retirement, plus two hands-on labs for endpoint and voice teams.
 
-- [Teams Calling Cutover Lab](labs/teams-calling-cutover/) — lead a fictional voice migration through an inbound calling failure.
-- [Clinical Workstation Performance Lab](labs/clinical-workstation-performance/) — measure sign-in, desktop visibility, and application readiness.
+**The decision it supports:** is this device ready to move to the next stage, or do we have a gap? The trap in most checklists is that a missing record reads the same as a pass. Here, evidence that was never recorded is reported as **missing**, separately from evidence that **failed**, and each control carries a severity so the high-risk gaps come first.
 
-## Run
+## Quick start
 
-Requires Python 3.11+ and no third-party dependencies.
+Python 3.11 or newer. No third-party packages.
 
 ```bash
+git clone https://github.com/dietricheubank/modern-workplace-toolkit.git
 cd modern-workplace-toolkit
-python app.py
+python cli.py examples/sample_evidence.json
 python -m unittest discover -s tests -v
 ```
 
-## Design / scope
+For a device that only has its request approved, the lifecycle check shows where the gaps are:
 
-This standalone public project includes a Python implementation, a JSON command-line runner, synthetic examples, and automated checks in GitHub Actions.
-
-Evidence checks are educational and must be adapted to approved policies, device classes, security requirements, and jurisdictional obligations.
-
-## Evidence checklist runner
-
-```bash
-python cli.py examples/sample_evidence.json
+```text
+$ python app.py
+request: PASS
+provision: GAPS asset_tag, enrollment_verified
+secure: GAPS encryption, patch_policy
+operate: GAPS monitoring, support_owner
+retire: GAPS data_wipe_evidence, inventory_updated
 ```
 
-The CLI prints PASS or GAPS for each of five stages—request, provision, secure, operate, and retire. Its exit status is 0 only if all required evidence flags are true; otherwise 1. All example evidence is synthetic. The checklist is not a substitute for approved organizational security policies, asset management, records retention, or regulatory requirements.
+`cli.py` runs the same check on a JSON evidence file and exits non-zero if any stage has a gap, so it can sit in a pipeline.
 
-**Development:** `python -m unittest discover -s tests -v`. CI runs the suite on each push and pull request.
+## The policy engine: missing is not a pass
 
-## Configurable evidence policy engine
+[`policies.py`](policies.py) takes your own stages, controls and severities:
 
-The [policy module](policies.py) evaluates custom stage-and-control requirements, distinguishing `pass`, `fail`, and `missing`, with high/medium/low severity. Unlike basic yes/no checks, absent evidence cannot silently pass. See [policy tests](tests/test_policies.py).
+```python
+from policies import evaluate_policy, summary
 
-This is a public sample policy mechanism, not a substitute for organizational baseline standards, device telemetry or authoritative compliance assessment.
+policy = {"secure": {"encryption": "high", "patch_policy": "high"},
+          "retire": {"data_wipe_evidence": "high"}}
+evidence = {"secure": {"encryption": True, "patch_policy": False}}
+
+summary(evaluate_policy(policy, evidence))
+# {'total': 3, 'passed': 1, 'high_priority_gaps': ['secure.patch_policy', 'retire.data_wipe_evidence']}
+```
+
+The patch policy **failed**; the wipe evidence is **missing**. Both are high-priority gaps, and neither can quietly pass. The [policy tests](tests/test_policies.py) pin that behaviour down.
+
+## Labs
+
+- **[Clinical Workstation Performance Lab](labs/clinical-workstation-performance/)**: time sign-in, desktop visibility and first-task readiness on a test workstation, with medians and worst cases per station type.
+- **[Teams Calling Cutover Lab](labs/teams-calling-cutover/)**: a 20-minute tabletop where a voice lead, a test caller and the service desk decide whether the next migration wave can go after an inbound calling failure.
+
+The [endpoint lifecycle workflow](docs/endpoint-lifecycle.md) shows the stages and where evidence gaps are recorded.
+
+## Limits
+
+Vendor-neutral and educational. The controls are examples; a real baseline comes from your organization's approved policies, device classes and security and records obligations. All evidence and scenarios are fictional.
+
+## How I built this
+
+The stages, the labs and the missing-is-not-a-pass rule come from leading endpoint and voice services. I set the rules and decide what goes in; I use AI assistants, including Claude, to draft code, tests and documentation. The test suite runs on every push and pull request.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)
