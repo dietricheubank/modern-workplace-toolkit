@@ -23,10 +23,6 @@ This standalone public project includes a Python implementation, a JSON command-
 
 Evidence checks are educational and must be adapted to approved policies, device classes, security requirements, and jurisdictional obligations.
 
-## License
-
-[MIT](LICENSE).
-
 ## Evidence checklist runner
 
 ```bash
@@ -42,3 +38,7 @@ The CLI prints PASS or GAPS for each of five stages—request, provision, secure
 The [policy module](policies.py) evaluates custom stage-and-control requirements, distinguishing `pass`, `fail`, and `missing`, with high/medium/low severity. Unlike basic yes/no checks, absent evidence cannot silently pass. See [policy tests](tests/test_policies.py).
 
 This is a public sample policy mechanism, not a substitute for organizational baseline standards, device telemetry or authoritative compliance assessment.
+
+## License
+
+[MIT](LICENSE).
